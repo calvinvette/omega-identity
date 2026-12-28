@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant U as Browser
+    participant K as Keycloak
+    participant S as Stack API
+    participant F as Factory API
+    U->>K: HostUI code flow with PKCE
+    K-->>U: Stack access token
+    U->>S: Discover solutions
+    S->>K: Introspect as Stack
+    K-->>S: Active session and roles
+    S-->>U: Entitled actions
+    U->>K: Factory code flow using SSO
+    K-->>U: Factory access token
+    U->>F: Request build evidence
+    F->>K: Introspect as Factory
+    K-->>F: Active session and roles
+    F-->>U: Evidence or denial
+    Note over S,F: Reject another application's token

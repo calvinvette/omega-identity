@@ -1,0 +1,16 @@
+flowchart TB
+    make[Makefile] --> local[deploy.local]
+    make --> realm[deploy.realm]
+    make --> accounts[deploy.accounts]
+    make --> tests[Unit and browser suites]
+    local --> edge[deploy.edge and Caddyfile]
+    local --> compose[compose.yml]
+    realm --> admin[deploy.admin]
+    accounts --> admin
+    local --> cfg[deploy.config.Settings]
+    realm --> cfg
+    connect[deploy.connect] --> cfg
+    connect --> stack[Stack private volume]
+    connect --> factory[Factory private file]
+    classDef settings fill:#fbefd8,stroke:#986126,color:#462800
+    class cfg,stack,factory settings

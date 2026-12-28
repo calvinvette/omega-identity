@@ -1,0 +1,19 @@
+sequenceDiagram
+    actor U as Person
+    participant K as Keycloak
+    participant P as Provider
+    participant D as Identity database
+    U->>K: Open linked accounts while signed in
+    U->>K: Confirm link request
+    K->>P: Authenticate external account
+    P-->>K: Verified provider subject
+    K->>D: Attach to current user UUID
+    alt Already claimed by another user
+        D-->>K: Conflict
+        K-->>U: No automatic merge
+    else Linked
+        U->>P: Sign in through linked provider
+        P-->>K: Same external identity
+        U->>K: Supply authenticator code
+        K-->>U: Same Omega UUID and grants
+    end

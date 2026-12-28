@@ -1,0 +1,18 @@
+sequenceDiagram
+    actor U as User
+    participant K as Omega realm
+    participant P as Provider
+    participant M as Mail service
+    alt Local sign-up
+        U->>K: Submit profile and email
+    else Federated sign-up
+        U->>P: Sign in at provider
+        P-->>K: External identity
+        K->>K: Require unique identity
+    end
+    K->>M: Send verification link
+    M-->>U: Deliver to mailbox
+    U->>K: Confirm email ownership
+    U->>K: Enroll TOTP and finish prompts
+    K-->>U: Verified account with UUID
+    Note over U,K: Project roles require an operator grant

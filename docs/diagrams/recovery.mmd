@@ -1,0 +1,16 @@
+sequenceDiagram
+    actor U as User
+    participant K as Keycloak
+    actor O as Operator
+    alt Password forgotten
+        U->>K: Follow emailed reset link
+        U->>K: Set replacement password
+        K-->>U: Require fresh login
+        U->>K: New password and existing TOTP
+    else Authenticator lost
+        U->>O: Request independent identity check
+        O->>K: Require TOTP enrollment by UUID
+        O->>K: End sessions and remove old OTP
+        U->>K: Sign in and enroll new device
+    end
+    K-->>U: Authenticated session

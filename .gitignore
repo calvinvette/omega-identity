@@ -1,0 +1,14 @@
+__pycache__/
+.venv/
+.env*
+*.key
+*.crt
+*.pem
+*.auth
+*.password
+*.secret
+identity.json
+settings*.json
+node_modules/
+playwright-report/
+test-results/

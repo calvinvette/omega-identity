@@ -1,0 +1,13 @@
+flowchart TB
+    User([Browser]) -->|HTTPS 8443| Edge[Identity edge]
+    User -->|HTTPS 3000| Stack[HostUI and Stack]
+    User -->|HTTPS 8445| Factory[Factory Access]
+    Stack -->|Introspect for Stack| Edge
+    Factory -->|Introspect for Factory| Edge
+    Edge -->|Private HTTP| KC[Keycloak]
+    KC --> DB[(Identity PostgreSQL)]
+    KC -->|Development| Local[Three test realms and Mailpit]
+    KC -->|Production| External[OAuth providers and SMTP]
+    Admin[Operator CLI] -->|Loopback 18080| Edge
+    classDef service fill:#dbf4ee,stroke:#097368,color:#14392e
+    class Edge,KC,DB service
