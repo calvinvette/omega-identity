@@ -1,0 +1,4 @@
+# Only for `make acceptance`, with the matching Playwright Chromium installation.
+playwright==1.66.1
+pyotp==2.12.5
+requests==2.34.2

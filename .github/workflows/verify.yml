@@ -1,0 +1,27 @@
+name: Verify Identity
+on:
+  pull_request:
+  push:
+    branches: [main, feat/identity]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  realm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify realm, certificate and provisioning policies without deployment credentials
+        run: make test
+      - name: Validate both Compose profiles with inert settings
+        env:
+          IDENTITY_HOST: identity.example.org
+          IDENTITY_BOOTSTRAP_SECRET: ci-only-bootstrap
+          IDENTITY_DB_PASSWORD: ci-only-postgres
+          IDENTITY_MAIL_AUTH: /tmp/identity-test.auth
+        run: |
+          docker compose --profile development config --quiet
+          docker compose --profile production config --quiet

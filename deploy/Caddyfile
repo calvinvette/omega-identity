@@ -1,0 +1,70 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+	servers {
+		protocols h1 h2
+	}
+}
+
+(external) {
+	tls /run/tls/public.crt /run/tls/private.key
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+}
+
+(issuer) {
+	reverse_proxy keycloak:8080 {
+		header_up Host {$IDENTITY_HOST}:8443
+		header_up X-Forwarded-Proto https
+		header_up X-Forwarded-Host {$IDENTITY_HOST}:8443
+		header_up X-Forwarded-Port 8443
+		header_up -Forwarded
+		header_up -X-Forwarded-Prefix
+	}
+}
+
+# The management API and bootstrap realm never leave the operator's loopback interface.
+http://:18080 {
+	import issuer
+}
+
+https://{$IDENTITY_HOST}:8443 {
+	import external
+	@public path /realms/omega/* /realms/test-google/* /realms/test-github/* /realms/test-linkedin/* /resources/*
+	handle @public {
+		import issuer
+	}
+	handle / {
+		redir /realms/omega/account/ 302
+	}
+	respond 404
+}
+
+# Browser clients use authorization headers. Keep the issuer's cookies out of the apps.
+(external_stack) {
+	redir {$STACK_ORIGIN}{uri} 302
+}
+
+(private_stack) {
+	reverse_proxy {$STACK_UPSTREAM} {
+		header_up -Cookie
+		header_down -Set-Cookie
+	}
+}
+
+https://{$IDENTITY_HOST}:8444 {
+	import external
+	import {$STACK_HANDLER:private_stack}
+}
+
+https://{$IDENTITY_HOST}:8445 {
+	import external
+	reverse_proxy omega-factory-access:8080 {
+		header_up -Cookie
+		header_down -Set-Cookie
+	}
+}
