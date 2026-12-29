@@ -55,6 +55,44 @@ class RealmTests(TestCase):
         for c in clients.values():
             self.assertFalse(c['directAccessGrantsEnabled'] or c['implicitFlowEnabled'])
 
+    def test_model_roles_and_device_grant_are_isolated_and_opt_in(self):
+        from unittest.mock import Mock, patch
+        from deploy.realm import configure_clients
+
+        api = Mock()
+        api.ensure_client.side_effect = lambda realm, spec: spec['clientId']
+        api.get.side_effect = lambda realm, path, **kw: (
+            {'name': path.split('/')[1]} if path.startswith('roles/') else [])
+        with patch.dict('os.environ', OMEGA_LLM_ROUTER='0'), patch('deploy.realm.private_value') as secret:
+            configure_clients(api, self.cfg)
+            secret.assert_not_called()
+            self.assertEqual(api.ensure_client.call_count, 4)
+        api.reset_mock()
+        with patch.dict('os.environ', OMEGA_LLM_ROUTER='1'), patch('deploy.realm.private_value', return_value='fixture'):
+            configure_clients(api, self.cfg)
+        specs = {call.args[1]['clientId']: call.args[1] for call in api.ensure_client.call_args_list}
+        device = specs['omega-llm-cli']
+        self.assertTrue(device['publicClient'])
+        self.assertFalse(device['fullScopeAllowed'] or device['standardFlowEnabled'] or device['directAccessGrantsEnabled'])
+        self.assertFalse(device['redirectUris'] or device['webOrigins'])
+        self.assertEqual(device['attributes']['oauth2.device.authorization.grant.enabled'], 'true')
+        self.assertNotIn('secret', device)
+        self.assertEqual(specs['omega-llm-router']['secret'], 'fixture')
+        for name, spec in specs.items():
+            if name != 'omega-llm-cli':
+                self.assertEqual(spec['attributes']['oauth2.device.authorization.grant.enabled'], 'false')
+        updates = {c.args[2]: c.args[3] for c in api.call.call_args_list if c.args[0] == 'POST'}
+        for client_id, role, audience in [('omega-hostui', 'stack', 'omega-stack'),
+                                          ('omega-factory-ui', 'factory', 'omega-factory'),
+                                          ('omega-llm-cli', 'llm', 'omega-llm-router')]:
+            base = 'clients/' + client_id + '/'
+            grants = updates[base + 'scope-mappings/realm']
+            suffixes = ['local', 'cloud'] if role == 'llm' else ['viewer', 'operator']
+            self.assertEqual({g['name'] for g in grants}, {role + '-' + s for s in suffixes})
+            mapper = updates[base + 'protocol-mappers/models']['config']
+            self.assertEqual(mapper['included.client.audience'], audience)
+            self.assertEqual(mapper['introspection.token.claim'], 'true')
+
     def test_local_brokers_cannot_trust_email_or_overwrite_existing_user(self):
         for provider in brokers(self.cfg):
             self.assertTrue(provider['alias'].startswith('test-'))
@@ -85,4 +123,5 @@ class RealmTests(TestCase):
         for bad in ('', 'ops', 'someone@example.com', '../users', value.upper(), '{' + value + '}'):
             with self.assertRaises(ValueError):
                 subject_id(bad)
-        self.assertEqual(set(ROLES), {'stack-viewer', 'stack-operator', 'factory-viewer', 'factory-operator'})
+        self.assertEqual(set(ROLES), {'stack-viewer', 'stack-operator', 'factory-viewer',
+                                      'factory-operator', 'llm-local', 'llm-cloud'})

@@ -38,6 +38,20 @@ The first command pair for Stack installs the `omega-stack` secret through stdin
 
 Run `python3 -B -m deploy.connect factory` for the selected profile before starting Factory Access. Its installer selects `omega-identity_apps` in development or `omega-identity-production_apps` in production and rejects unrecognized projects. Regenerate older connection files when switching profiles. Confirm the application origin and issuer before enabling access. The other tools retain native maintenance logins. The shared session applies to the HostUI Stack gateway and Factory Access.
 
+## Optional model access
+
+After selecting the intended profile and taking a backup, enable the [Omega LLM Router](https://github.com/calvinvette/omega-llm-router) clients explicitly. Keep this flag in the deployment environment for future reconciliations.
+
+```sh
+OMEGA_LLM_ROUTER=1 make reconcile
+```
+
+The public `omega-llm-cli` client supports browser-approved device sign-in. The separate confidential `omega-llm-router` client introspects access tokens. The device client receives the router audience and only the scoped model grants. Reconciliation creates `llm-router.secret` beside the selected settings with mode `0600`. Back it up with the matching realm. Copy it through a private channel to the router's owner-only configuration directory. Never put it in an editor, repository or developer container.
+
+Configure the router with the exact HTTPS issuer ending in `/realms/omega` and `secret_file` set to `llm-router.secret`. After verifying the intended UUID as described below, grant only the approved role. For local inference, use `python3 -B -m deploy.accounts grant "$USER_ID" llm-local`. Run `omega-ai login` in the DevContainer, complete consent, run `omega-ai models` and check an authorized inference request. Confirm denial with a separate test user without the role. Cloud access requires separate approval, a router policy opt-in and the cloud role.
+
+Omitting the flag skips provisioning. It leaves already-created clients in place. To decommission, revoke grants by UUID, end sessions, disable both clients, remove the router's Identity configuration and separately revoke any router-issued service keys.
+
 ## Delegate by UUID
 
 Identify the intended account before changing grants. `make users` and `show` are operator commands. Do not distribute their output.
@@ -62,6 +76,8 @@ python3 -B -m deploy.accounts show "$USER_ID"
 | `stack-operator` | Run readiness, manage saved views and inbox, inspect trial locations and errors |
 | `factory-viewer` | Read verification evidence for the configured demonstration project |
 | `factory-operator` | Read evidence and request verification for the current trusted revision |
+| `llm-local` | Request authorized local models through the optional router |
+| `llm-cloud` | Request explicitly enabled cloud models through the optional router |
 
 To withdraw an approved grant, use `python3 -B -m deploy.accounts revoke "$USER_ID" factory-operator` with the actual role. Grant and revoke end active sessions. Sign in again and verify permissions. Check inherited group or composite grants if a role remains. The Identity provisioning operator and the two application operator roles have different responsibilities. Application roles do not grant native administrator access to Factory tools.
 
