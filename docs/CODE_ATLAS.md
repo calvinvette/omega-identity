@@ -36,7 +36,7 @@ The host runs PostgreSQL 17, Keycloak 26.8.4 and Caddy 2.11.9 in native rootless
 
 [Enrollment source](diagrams/enrollment.mmd)
 
-**Link.** Start in an authenticated account. A second provider can map to that UUID only through explicit linking. Matching addresses do not authorize a merge.
+**Link.** Start in an authenticated account. A second provider can map to that UUID only through explicit linking. Matching addresses do not authorize a merge. After the provider authenticates, the `Omega broker OTP` flow checks the primary Omega profile's authenticator. Its username can differ from the provider login. See [account linking and recovery](DEPLOYMENT.md#account-linking-and-recovery).
 
 ![Profile linking and later provider sign-in](diagrams/linking.png)
 
@@ -54,4 +54,4 @@ The host runs PostgreSQL 17, Keycloak 26.8.4 and Caddy 2.11.9 in native rootless
 
 [Recovery source](diagrams/recovery.mmd)
 
-Start with `make test` and the [quickstart](QUICKSTART-DEVELOPER.md). See [commands](MAKEFILE.md), [operations](DEPLOYMENT.md), [endpoints](ENDPOINTS.md) and [browser acceptance](TESTING_PLAN.md) before changing realm settings.
+For a new deployment, follow the [installation runbook](INSTALLATION.md) and [backup and restore drill](BACKUP-RESTORE.md). For development, start with `make test` and the [quickstart](QUICKSTART-DEVELOPER.md). See [commands](MAKEFILE.md), [operations](DEPLOYMENT.md), [endpoints](ENDPOINTS.md) and [verification](TESTING_PLAN.md) before changing realm settings.

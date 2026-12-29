@@ -4,11 +4,15 @@ Use Linux with Python 3.11 or later, GNU Make, OpenSSL, rootless Podman with cru
 
 ## Start here
 
+For real OAuth clients and SMTP, follow the [new installation runbook](INSTALLATION.md). This quickstart creates development accounts. Use a separate development host and shell. The two profiles bind the same ports. Check any inherited TLS overrides before starting.
+
 ```sh
 export HOST=identity.example.org
-make test
-make init HOST="$HOST"
+export OMEGA_IDENTITY_CONFIG="$HOME/.config/omega-identity/settings.json"
+make test && make init HOST="$HOST"
 ```
+
+Proceed only when `make init` reports `development` and the expected hostname.
 
 The default files are `/etc/ssl/certs/<host>.crt` and `/etc/ssl/certs/<host>.key`. If they live elsewhere, export `TLS_CERT_FILE` and `TLS_KEY_FILE` before initialization and keep those overrides for subsequent operations. Keep the key at `0600` or `0640` with access limited to the operator or restricted group.
 

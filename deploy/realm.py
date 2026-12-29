@@ -2,11 +2,14 @@
 from urllib.parse import quote
 from urllib.request import urlopen
 import json
+import os
 
-from .admin import operator
+from .admin import operator, private_value
 from .config import load, PROVIDERS
 
-ROLES = ('stack-viewer', 'stack-operator', 'factory-viewer', 'factory-operator')
+APPLICATION_ROLES = ('stack-viewer', 'stack-operator', 'factory-viewer', 'factory-operator')
+LLM_ROLES = ('llm-local', 'llm-cloud')
+ROLES = APPLICATION_ROLES + LLM_ROLES
 FIRST = 'Omega first sign-in'
 POST = 'Omega broker OTP'
 BROWSER = 'Omega browser'
@@ -94,6 +97,8 @@ def brokers(cfg):
             settings.update(clientId=credential['clientId'], clientSecret=credential['clientSecret'])
             if name == 'github':
                 settings['defaultScope'] = 'read:user user:email'
+            elif name == 'linkedin':
+                settings['jwksUrl'] = 'https://www.linkedin.com/oauth/openid/jwks'
         yield {
             'alias': alias, 'displayName': label, 'providerId': kind, 'enabled': True,
             'trustEmail': False, 'storeToken': False, 'addReadTokenRoleOnCreate': False,
@@ -176,16 +181,27 @@ def configure_authentication(api):
 
 
 def configure_clients(api, cfg):
+    clients = list(applications(cfg))
+    enabled = os.environ.get('OMEGA_LLM_ROUTER') == '1'
+    if enabled:
+        secret = private_value('llm-router.secret')
+        clients.append(client('omega-llm-router', secret=secret))
+        device = client('omega-llm-cli')
+        device['attributes']['oauth2.device.authorization.grant.enabled'] = 'true'
+        clients.append(device)
+    scopes = {'omega-hostui': ('stack', 'omega-stack'),
+              'omega-factory-ui': ('factory', 'omega-factory'),
+              'omega-llm-cli': ('llm', 'omega-llm-router')}
     roles = {}
-    for name in ROLES:
+    for name in (ROLES if enabled else APPLICATION_ROLES):
         if api.get('omega', 'roles/' + name, optional=True) is None:
             api.call('POST', 'omega', 'roles', {'name': name})
         roles[name] = api.get('omega', 'roles/' + name)
-    for spec in applications(cfg):
+    for spec in clients:
         cid = api.ensure_client('omega', spec)
         if not spec['publicClient']:
             continue
-        service = 'stack' if spec['clientId'] == 'omega-hostui' else 'factory'
+        service, audience = scopes[spec['clientId']]
         prefix = f'clients/{cid}/'
         path = prefix + 'scope-mappings/realm'
         expected = [r for name, r in roles.items() if name.startswith(service + '-')]
@@ -195,7 +211,7 @@ def configure_clients(api, cfg):
         api.call('POST', 'omega', path, expected)
         path = prefix + 'protocol-mappers/models'
         mapper = {'name': 'omega-api', 'protocol': 'openid-connect', 'protocolMapper': 'oidc-audience-mapper',
-                  'config': {'included.client.audience': 'omega-' + service, 'access.token.claim': 'true',
+                  'config': {'included.client.audience': audience, 'access.token.claim': 'true',
                              'introspection.token.claim': 'true', 'id.token.claim': 'false'}}
         current = next((m for m in api.get('omega', path) if m['name'] == mapper['name']), None)
         if current:

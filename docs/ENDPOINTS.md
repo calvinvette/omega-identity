@@ -15,7 +15,28 @@ Use the certificate DNS name and the configured realm issuer, normally `https://
 | GET | `/account/account-security/linked-accounts` | Link a provider from the authenticated account. Prove ownership at the provider. |
 | GET | `/broker/{alias}/endpoint` | Provider callback. Use the exact redirect shown for the provider in Keycloak. |
 
-The HTTPS root redirects to the account console. Development also exposes the three test broker realms. Stack and Factory use separate application origins and audiences. See [deployment](DEPLOYMENT.md) for their connection commands and certificate handling.
+Open `https://<host>:8443/realms/omega/account/` directly. The bare `:8443/` path can return 404 even when the issuer is healthy. Check discovery and compare the returned `issuer` to the configured URL. Development also exposes the three test broker realms.
+
+## Provider callbacks
+
+Register exactly one matching callback in each provider application. Replace `<host>` with the certificate DNS name. Keep the port and omit a trailing slash.
+
+| Provider | Redirect URI |
+| --- | --- |
+| Google | `https://<host>:8443/realms/omega/broker/google/endpoint` |
+| GitHub | `https://<host>:8443/realms/omega/broker/github/endpoint` |
+| LinkedIn | `https://<host>:8443/realms/omega/broker/linkedin/endpoint` |
+
+See the [installation runbook](INSTALLATION.md#4-register-the-provider-applications) for app types, scopes and consent. These routes receive authorization responses. Use the account console to begin a login or link.
+
+## Application checks
+
+| Application | HTTPS origin | Public configuration | Browser client | API audience |
+| --- | --- | --- | --- | --- |
+| Stack HostUI | `https://<host>:3000` with the integrated edge, otherwise `https://<host>:8444` | `/api/identity` | `omega-hostui` | `omega-stack` |
+| Factory Access | `https://<host>:8445` | `/api/config` | `omega-factory-ui` | `omega-factory` |
+
+Use `GET /health` on each connected application. Its public configuration should advertise the same Omega issuer and its own origin and client ID. When `stack_tls_port` is set, 8444 redirects to that HTTPS port. The value `3000` is the integrated Platform example. See [deployment](DEPLOYMENT.md#connect-the-applications) for the connection commands.
 
 ## Operator boundary
 
