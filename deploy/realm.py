@@ -94,6 +94,8 @@ def brokers(cfg):
             settings.update(clientId=credential['clientId'], clientSecret=credential['clientSecret'])
             if name == 'github':
                 settings['defaultScope'] = 'read:user user:email'
+            elif name == 'linkedin':
+                settings['jwksUrl'] = 'https://www.linkedin.com/oauth/openid/jwks'
         yield {
             'alias': alias, 'displayName': label, 'providerId': kind, 'enabled': True,
             'trustEmail': False, 'storeToken': False, 'addReadTokenRoleOnCreate': False,

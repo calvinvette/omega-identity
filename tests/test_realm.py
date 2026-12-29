@@ -73,6 +73,10 @@ class RealmTests(TestCase):
         providers = list(brokers(prod))
         self.assertEqual({p['providerId'] for p in providers}, {'google', 'github', 'linkedin-openid-connect'})
         self.assertTrue(all(not p['alias'].startswith('test-') and not p['trustEmail'] for p in providers))
+        linkedin = next(p['config'] for p in providers if p['alias'] == 'linkedin')
+        self.assertEqual(linkedin['validateSignature'], 'true')
+        self.assertEqual(linkedin['useJwksUrl'], 'true')
+        self.assertEqual(linkedin.get('jwksUrl'), 'https://www.linkedin.com/oauth/openid/jwks')
         self.assertEqual(issuer_policy(prod)['smtpServer']['host'], 'smtp.example.org')
 
     def test_grants_use_canonical_uuid(self):

@@ -32,4 +32,29 @@ Enable the optional real verification job with `OMEGA_FACTORY_VERIFY=1 make acce
 3. Renew the external certificate and run `make tls-reload`. Verify trust, hostname and discovery. Confirm public administration paths are denied and Mailpit stays on loopback.
 4. Remove only the disposable users, views, subscriptions and mail created for the test. Keep the operator and demo accounts intact.
 
-Before a production cutover, repeat callback, verification email, linking and account recovery checks against each real provider in a separate staging realm. See [deployment](DEPLOYMENT.md).
+## Production verification
+
+Follow the [new installation runbook](INSTALLATION.md). Rehearse in a separate staging environment when available. Use the approved live issuer for final callback checks. Keep the development acceptance suite off production. Use a controlled disposable local account for mail and role tests. The account holder completes real provider consent and MFA in their own browser.
+
+| Check | Passing result |
+| --- | --- |
+| Deployment boundary | Discovery advertises the exact issuer over trusted HTTPS. Management listens only on loopback. Public `/admin/` and development realms are unavailable. Production has no Mailpit. |
+| Registration and reset | Verification and recovery mail reach the intended mailbox through Keycloak. Reset creates no session. The new password requires the original OTP. |
+| Federation | Link each provider from the signed-in profile. After logout, a new login with each provider completes a token exchange for the same issuer and UUID. A redirect or link event alone is insufficient. |
+| Single sign-on | Sign in to HostUI, then open Factory Access in the same browser. Both clients share one Omega session. Repeat starting at Factory. |
+| Authorization | Each API accepts its own audience and rejects the other. A role change ends existing sessions. After sign-in only the new permissions apply. |
+| Backup | Compare checksums, restore into an isolated database and check counts against the source. See [backup and restore](BACKUP-RESTORE.md). |
+
+### Role checks
+
+Use [UUID grants](DEPLOYMENT.md#delegate-by-uuid) on the temporary subject. Try seven combinations, starting with no grants, then each of the four roles alone, both viewer roles, and both operator roles. Sign in again after each change. Use the [endpoint directory](ENDPOINTS.md) to identify the clients.
+
+| Effective access in this application | Stack registry | Stack readiness | Factory evidence | Factory verification request with `{}` |
+| --- | --- | --- | --- | --- |
+| No corresponding role | 403 | 403 | 403 | 403 |
+| Viewer | 200 | 404 | 200 | 403 |
+| Operator | 200 | 200 | 200 | 400 |
+
+Read the Stack and Factory columns independently. For example, a Stack operator with no Factory grant should see the first row for Factory. Use an authenticated client, a running registered Stack solution, and the registered Factory origin. Send the empty JSON object to `POST /api/verify` as `application/json`. A 400 means the operator reached input validation without submitting a build. Never supply a real revision for this check. The 404 on Stack readiness hides an operator-only action from viewers.
+
+Revoke temporary grants and verify previous sessions fail. Remove the disposable account after confirming the UUID and ownership. Keep the private test record to dates, service versions and outcomes. Omit private profile data, tokens, passwords, mail links and authenticator seeds.
